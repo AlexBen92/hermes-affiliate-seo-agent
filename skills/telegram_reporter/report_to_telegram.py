@@ -378,6 +378,29 @@ def format_report(hours: int = 4) -> str:
                 # Fallback ancien format
                 lines.append(f"  • {cluster_name}: {coverage}")
 
+    # Affiliation status
+    try:
+        import sys
+        affiliate_path = str(Path(__file__).parent.parent.parent)
+        if affiliate_path not in sys.path:
+            sys.path.insert(0, affiliate_path)
+        from skills.affiliate_manager.affiliate_manager import list_missing_affiliates
+        affiliate_status = list_missing_affiliates()
+        lines.extend([
+            "",
+            "💼 <b>AFFILIATION</b>",
+            f"  Programmes: {affiliate_status['total_products']} total",
+            f"  ✅ Actifs: {affiliate_status['active']}",
+            f"  ⚠️ Placeholders: {affiliate_status['placeholders']}",
+        ])
+        if affiliate_status['placeholders'] > 0:
+            lines.append("  ℹ️ Configure tes liens dans data/affiliate_links.json")
+    except Exception as e:
+        # Section facultative - logger l'erreur sans crasher
+        import os
+        if os.getenv('DEBUG'):
+            print(f"[TELEGRAM] Affiliation section error: {e}")
+
     # Estimation revenu
     if stats["articles_published"] > 0:
         lines.extend([

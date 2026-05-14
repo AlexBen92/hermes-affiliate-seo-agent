@@ -220,6 +220,47 @@ class AgentOrchestrator:
         self.log("INFO", "Social distribution disabled (SEO-ONLY mode)")
         return {"status": "skip", "message": "SEO-ONLY mode: social distribution disabled"}
 
+    def submit_sitemap(self) -> dict:
+        """Submit sitemap to Google (once per day max)."""
+        try:
+            import sqlite3
+
+            db_path = Path(__file__).parent.parent / "data" / "db" / "agent.db"
+            conn = sqlite3.connect(str(db_path))
+            c = conn.cursor()
+
+            # Vérifier si déjà soumis aujourd'hui
+            c.execute("""
+                SELECT MAX(submitted_at) as last_submitted
+                FROM sitemap_submissions
+                WHERE submitted_at >= date('now')
+            """)
+
+            row = c.fetchone()
+            if row and row[0]:
+                conn.close()
+                self.log("INFO", "Sitemap already submitted today")
+                return {"status": "skip", "message": "Already submitted today"}
+
+            conn.close()
+
+            # Soumettre
+            sys.path.insert(0, str(Path(__file__).parent.parent))
+            from scripts.submit_to_google import submit_to_google as submit
+
+            result = submit()
+
+            if result.get("status") == "success":
+                self.log("INFO", f"Sitemap verified: {result.get('sitemap_url')}")
+            else:
+                self.log("WARNING", f"Sitemap verification failed")
+
+            return result
+
+        except Exception as e:
+            self.log("WARNING", f"Sitemap submission failed: {e}")
+            return {"status": "error", "message": str(e)}
+
     def send_report(self, hours: int = None) -> dict:
         """Send Telegram report."""
         hours = hours or REPORT_INTERVAL_HOURS
@@ -276,7 +317,10 @@ class AgentOrchestrator:
             if build_result.get('status') == 'success':
                 results["site_built"] = build_result.get('count', 0)
 
-            # 4. SEO-ONLY: No social distribution
+            # 4. Submit sitemap to Google (once per day)
+            self.submit_sitemap()
+
+            # 5. SEO-ONLY: No social distribution
             # Social distribution disabled in v2.0 - focusing on SEO only
             self.log("INFO", "SEO-ONLY mode: skipping social distribution")
 

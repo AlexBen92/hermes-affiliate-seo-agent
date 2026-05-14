@@ -1,0 +1,61 @@
+{
+  "partnerstack": {
+    "description": "PartnerStack programmes (SaaS B2B)",
+    "programs": {
+      "jasper": "https://app.partnerstack.com/application?pc=jasperai",
+      "surfer_seo": "https://surferseo.com/affiliates/",
+      "writesonic": "https://writesonic.com/affiliate-program",
+      "frase": "https://frase.io/affiliate-program/",
+      "notion": "https://notion.so/r/affiliate-program",
+      "clickup": "https://clickup.com/affiliates"
+    }
+  },
+  "impact": {
+    "description": "Impact.com programmes (big brands)",
+    "programs": {
+      "semrush": "https://www.semrush.com/academy/partner-program/",
+      "grammarly": "https://www.grammarly.com/affiliates",
+      "ahrefs": "https://ahrefs.com/affiliate/",
+      "moz": "https://moz.com/affiliates"
+    }
+  },
+  "direct": {
+    "description": "Direct signup programmes",
+    "programs": {
+      "bitget": "https://www.bitget.com/affiliate",
+      "3commas": "https://3commas.io/affiliate-program",
+      "pionex": "https://www.pionex.com/en/register/ref/affiliate",
+      "cryptohopper": "https://www.cryptohopper.com/affiliate-program",
+      "tradesanta": "https://tradesanta.com/affiliate",
+      "copyai": "https://copy.ai/affiliates",
+      "quillbot": "https://quillbot.com/affiliate-program",
+      "wordtune": "https://wordtune.read.ai/affiliate",
+      "asana": "https://asana.com/partners",
+      "monday": "https://monday.com/affiliates",
+      "zapier": "https://zapier.com/affiliate",
+      "otter": "https://otter.ai/affiliate"
+    }
+  },
+  "crypto_exchanges": {
+    "description": "Crypto exchanges (high CPC)",
+    "programs": {
+      "binance": "https://www.binance.com/en/activity/referral/offers",
+      "bybit": "https://www.bybit.com/en-US/affiliate",
+      "kucoin": "https://www.kucoin.com/affiliate",
+      "okx": "https://www.okx.com/affiliate",
+      "coinbase": "https://www.coinbase.com/affiliate"
+    }
+  },
+  "seo_tools": {
+    "description": "SEO tools affiliate programs",
+    "programs": {
+      "semrush": "https://www.semrush.com/academy/partner-program/",
+      "ahrefs": "https://ahrefs.com/affiliate/",
+      "moz": "https://moz.com/affiliates",
+      "serpstat": "https://serpstat.com/affiliate-program/",
+      "rankmath": "https://rankmath.com/affiliate-program/",
+      "surfer_seo": "https://surferseo.com/affiliates/",
+      "outranking": "https://outranking.io/affiliate/"
+    }
+  }
+}

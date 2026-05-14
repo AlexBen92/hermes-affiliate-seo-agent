@@ -1,0 +1,44 @@
+{
+  "ai-tools": {
+    "Jasper": "https://jasper.ai?ref=PLACEHOLDER",
+    "Copy.ai": "https://copy.ai?ref=PLACEHOLDER",
+    "Writesonic": "https://writesonic.com?ref=PLACEHOLDER",
+    "Surfer SEO": "https://surferseo.com?ref=PLACEHOLDER",
+    "Semrush": "https://semrush.com?ref=PLACEHOLDER",
+    "Frase.io": "https://frase.io?ref=PLACEHOLDER",
+    "Outranking": "https://outranking.io?ref=PLACEHOLDER"
+  },
+  "ai-writing": {
+    "Jasper": "https://jasper.ai?ref=PLACEHOLDER",
+    "Copy.ai": "https://copy.ai?ref=PLACEHOLDER",
+    "Grammarly": "https://grammarly.com?ref=PLACEHOLDER",
+    "QuillBot": "https://quillbot.com?ref=PLACEHOLDER",
+    "Wordtune": "https://wordtune.read.ai?ref=PLACEHOLDER",
+    "Anyword": "https://anyword.com?ref=PLACEHOLDER"
+  },
+  "ai-seo": {
+    "Surfer SEO": "https://surferseo.com?ref=PLACEHOLDER",
+    "Semrush": "https://semrush.com?ref=PLACEHOLDER",
+    "Ahrefs": "https://ahrefs.com?ref=PLACEHOLDER",
+    "RankMath": "https://rankmath.com?ref=PLACEHOLDER",
+    "Moz Pro": "https://moz.com?ref=PLACEHOLDER",
+    "Serpstat": "https://serpstat.com?ref=PLACEHOLDER"
+  },
+  "crypto-bots": {
+    "3Commas": "https://3commas.io?ref=PLACEHOLDER",
+    "Bitget": "https://bitget.com?ref=PLACEHOLDER",
+    "Pionex": "https://pionex.com?ref=PLACEHOLDER",
+    "Cryptohopper": "https://cryptohopper.com?ref=PLACEHOLDER",
+    "TradeSanta": "https://tradesanta.com?ref=PLACEHOLDER",
+    "Margin": "https://margintoken.com?ref=PLACEHOLDER",
+    "Quadency": "https://quadency.com?ref=PLACEHOLDER"
+  },
+  "ai-productivity": {
+    "Notion": "https://notion.so?ref=PLACEHOLDER",
+    "Asana": "https://asana.com?ref=PLACEHOLDER",
+    "Monday.com": "https://monday.com?ref=PLACEHOLDER",
+    "ClickUp": "https://clickup.com?ref=PLACEHOLDER",
+    "Zapier": "https://zapier.com?ref=PLACEHOLDER",
+    "Otter.ai": "https://otter.ai?ref=PLACEHOLDER"
+  }
+}
