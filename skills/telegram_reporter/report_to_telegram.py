@@ -171,9 +171,9 @@ def _get_db_stats() -> dict:
                 c.execute("SELECT COUNT(*) as n FROM topic_clusters WHERE niche = ?", (CONTENT_NICHE,))
                 stats["clusters_total"] = c.fetchone()["n"]
 
-                # Couverture des clusters
+                # Couverture des clusters avec détails pour barre de progression
                 c.execute("""
-                    SELECT tc.cluster_name, tc.target_articles,
+                    SELECT tc.id, tc.cluster_name, tc.target_articles,
                            COUNT(CASE WHEN ca.status='covered' THEN 1 END) as covered
                     FROM topic_clusters tc
                     LEFT JOIN cluster_articles ca ON tc.id = ca.cluster_id
@@ -186,8 +186,13 @@ def _get_db_stats() -> dict:
                     cluster_name = row["cluster_name"]
                     covered = row["covered"] or 0
                     total = row["target_articles"] or 15
+                    pct = int((covered / total * 100)) if total > 0 else 0
                     stats["cluster_names"].append(cluster_name)
-                    stats["clusters_coverage"][cluster_name] = f"{covered}/{total}"
+                    stats["clusters_coverage"][cluster_name] = {
+                        "covered": covered,
+                        "total": total,
+                        "pct": pct
+                    }
 
         except Exception as e:
             print(f"[TELEGRAM] Clusters error: {e}")
@@ -205,22 +210,30 @@ def _get_db_stats() -> dict:
                 c.execute("SELECT COUNT(*) as n FROM sites WHERE status='active'")
                 stats["sites_active"] = c.fetchone()["n"]
 
-                # Liste des sites avec stats articles
+                # Liste des sites avec stats articles (published/draft)
                 c.execute("""
-                    SELECT site_slug, site_name, niche, site_url, articles_count, status
-                    FROM sites
-                    ORDER BY articles_count DESC
-                """)
+                    SELECT s.site_slug, s.site_name, s.niche, s.site_url, s.status,
+                           COUNT(CASE WHEN a.status='published' THEN 1 END) as published,
+                           COUNT(CASE WHEN a.status='draft' THEN 1 END) as draft
+                    FROM sites s
+                    LEFT JOIN articles a ON s.site_slug = ? OR 1=1  -- Cross-site count
+                    GROUP BY s.site_slug
+                    ORDER BY published DESC
+                """, (CONTENT_NICHE,))
+
                 for row in c.fetchall():
+                    published = row["published"] or 0
+                    draft = row["draft"] or 0
                     stats["sites_list"].append({
                         "slug": row["site_slug"],
                         "name": row["site_name"],
                         "niche": row["niche"],
                         "url": row["site_url"],
-                        "articles": row["articles_count"] or 0,
+                        "published": published,
+                        "draft": draft,
                         "status": row["status"]
                     })
-                    stats["total_articles_all_sites"] += row["articles_count"] or 0
+                    stats["total_articles_all_sites"] += published + draft
 
         except Exception as e:
             print(f"[TELEGRAM] Multi-sites error: {e}")
@@ -308,12 +321,23 @@ def format_report(hours: int = 4) -> str:
         f"  Articles total (tous sites): {stats['total_articles_all_sites']}",
     ]
 
-    # Top 3 sites par nombre d'articles
+    # Tableau sites avec Published/Draft
     if stats["sites_list"]:
-        lines.append("  📊 Top sites:")
-        for site in stats["sites_list"][:3]:
+        lines.extend([
+            "",
+            "  📊 Sites:",
+            "  <pre>",
+            f"  {'Site':<18} | {'Niche':<12} | {'Pub':>4} | {'Draft':>4}",
+            "  " + "-" * 50,
+        ])
+        for site in stats["sites_list"][:5]:
             status_icon = "✅" if site["status"] == "active" else "💤"
-            lines.append(f"    {status_icon} {site['slug']}: {site['articles']} articles ({site['niche']})")
+            slug = f"{status_icon} {site['slug'][:15]}"
+            niche = site['niche'][:11]
+            published = site.get('published', site.get('articles', 0))
+            draft = site.get('draft', 0)
+            lines.append(f"  {slug:<18} | {niche:<12} | {published:>4} | {draft:>4}")
+        lines.append("  </pre>")
 
     lines.extend([
         "",
@@ -332,16 +356,27 @@ def format_report(hours: int = 4) -> str:
     if stats["internal_links_count"] > 0:
         lines.append(f"  🔗 Liens internes: {stats['internal_links_count']}")
 
-    # SEO 2026: Topical clusters
+    # SEO 2026: Topical clusters avec barres de progression
     if stats["clusters_total"] > 0:
         lines.extend([
             "",
             "🎯 <b>TOPICAL CLUSTERS</b>",
             f"  Clusters planifiés: {stats['clusters_total']}",
         ])
+
         for cluster_name in stats["cluster_names"][:5]:
-            coverage = stats["clusters_coverage"].get(cluster_name, "?")
-            lines.append(f"  • {cluster_name}: {coverage}")
+            coverage = stats["clusters_coverage"].get(cluster_name, {})
+            if isinstance(coverage, dict):
+                covered = coverage.get("covered", 0)
+                total = coverage.get("total", 15)
+                pct = coverage.get("pct", 0)
+                # Barre de progression
+                bars = int(pct / 10)
+                bar = "█" * bars + "░" * (10 - bars)
+                lines.append(f"  {cluster_name:<25} {bar} {pct:>3}% ({covered}/{total})")
+            else:
+                # Fallback ancien format
+                lines.append(f"  • {cluster_name}: {coverage}")
 
     # Estimation revenu
     if stats["articles_published"] > 0:
