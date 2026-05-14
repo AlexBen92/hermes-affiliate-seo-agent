@@ -476,6 +476,220 @@ def discover_keywords(niche: str, count: int = 10, use_multisource: bool = True)
     }
 
 
+def plan_topic_clusters(niche: str = "ai-tools") -> dict:
+    """
+    Planifie des topical clusters pour une niche donnée.
+    Crée 3-5 clusters logiques avec 10-20 keywords chacun.
+    """
+    # Définition des clusters par niche
+    clusters_by_niche = {
+        "ai-tools": [
+            {
+                "slug": "ai-writing-tools",
+                "name": "AI Writing Tools",
+                "description": "Tools for AI-powered content creation",
+                "seeds": ["ai writing tools", "ai content generator", "chatgpt alternatives",
+                         "ai copywriting", "ai for content marketing", "automated writing",
+                         "ai writing assistant", "best ai writing software", "ai blog writer"]
+            },
+            {
+                "slug": "ai-image-tools",
+                "name": "AI Image Generation",
+                "description": "Tools for AI-generated images and graphics",
+                "seeds": ["ai image generator", "midjourney alternatives", "ai art tools",
+                         "dall-e alternatives", "ai logo generator", "ai photo editor",
+                         "stable diffusion", "ai illustration", "ai design tools"]
+            },
+            {
+                "slug": "ai-seo-tools",
+                "name": "AI SEO Tools",
+                "description": "AI-powered SEO optimization",
+                "seeds": ["ai seo tools", "ai keyword research", "ai for seo",
+                         "ai content optimization", "ai link building", "ai rank tracking",
+                         "ai serp analysis", "ai backlink checker", "ai on-page seo"]
+            },
+            {
+                "slug": "ai-productivity",
+                "name": "AI Productivity Tools",
+                "description": "General AI tools for productivity",
+                "seeds": ["ai productivity tools", "ai workflow automation", "ai assistant",
+                         "ai task management", "ai note taking", "ai calendar",
+                         "ai email assistant", "ai meeting tools", "ai personal assistant"]
+            },
+            {
+                "slug": "ai-video-tools",
+                "name": "AI Video Tools",
+                "description": "AI-powered video creation and editing",
+                "seeds": ["ai video generator", "ai video editor", "text to video ai",
+                         "ai avatar creator", "ai voiceover", "ai video transcription",
+                         "ai caption generator", "ai animation", "ai video streaming"]
+            }
+        ],
+        "crypto": [
+            {
+                "slug": "crypto-exchanges",
+                "name": "Crypto Exchanges",
+                "description": "Cryptocurrency trading platforms",
+                "seeds": ["best crypto exchange", "binance alternatives", "crypto trading platform",
+                         "decentralized exchange", "crypto broker", "crypto futures exchange"]
+            },
+            {
+                "slug": "crypto-wallets",
+                "name": "Crypto Wallets",
+                "description": "Cryptocurrency storage solutions",
+                "seeds": ["best crypto wallet", "hardware wallet", "cold wallet",
+                         "hot wallet", "mobile crypto wallet", "defi wallet"]
+            }
+        ]
+    }
+
+    clusters = clusters_by_niche.get(niche, clusters_by_niche["ai-tools"])
+
+    # Enregistrer les clusters en DB
+    created_clusters = []
+    if SQLITE_AVAILABLE:
+        try:
+            db_path = Path(__file__).parent.parent.parent / "data" / "db" / "agent.db"
+            conn = sqlite3.connect(str(db_path))
+            cursor = conn.cursor()
+
+            for cluster in clusters:
+                # Insérer le cluster
+                cursor.execute("""
+                    INSERT OR IGNORE INTO topic_clusters
+                    (niche, cluster_slug, cluster_name, description, target_articles)
+                    VALUES (?, ?, ?, ?, ?)
+                """, (niche, cluster["slug"], cluster["name"], cluster["description"], 15))
+
+                # Récupérer l'ID
+                cursor.execute(
+                    "SELECT id FROM topic_clusters WHERE niche=? AND cluster_slug=?",
+                    (niche, cluster["slug"])
+                )
+                cluster_id = cursor.fetchone()[0]
+
+                # Pour chaque seed, créer une entrée cluster_articles
+                for seed in cluster["seeds"]:
+                    cursor.execute("""
+                        INSERT OR IGNORE INTO cluster_articles
+                        (cluster_id, keyword, status)
+                        VALUES (?, ?, 'planned')
+                    """, (cluster_id, seed))
+
+                created_clusters.append({
+                    "id": cluster_id,
+                    "slug": cluster["slug"],
+                    "name": cluster["name"],
+                    "keywords_count": len(cluster["seeds"])
+                })
+
+            conn.commit()
+            conn.close()
+            print(f"[SEO] ✅ {len(created_clusters)} clusters planifiés pour {niche}")
+        except Exception as e:
+            print(f"[SEO] Erreur planification clusters: {e}")
+
+    return {
+        "status": "success",
+        "niche": niche,
+        "clusters": created_clusters
+    }
+
+
+def get_next_keyword_from_cluster(niche: str = "ai-tools") -> dict:
+    """
+    Sélectionne le prochain keyword à traiter en priorisant les clusters incomplets.
+    Stratégie: choisir un cluster avec peu d'articles publiés vs cible.
+    """
+    if not SQLITE_AVAILABLE:
+        return {}
+
+    try:
+        db_path = Path(__file__).parent.parent.parent / "data" / "db" / "agent.db"
+        conn = sqlite3.connect(str(db_path))
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        # Trouver les clusters avec le ratio articles/cible le plus bas
+        cursor.execute("""
+            SELECT tc.id, tc.cluster_slug, tc.cluster_name, tc.target_articles,
+                   COUNT(CASE WHEN ca.status='covered' THEN 1 END) as covered_count
+            FROM topic_clusters tc
+            LEFT JOIN cluster_articles ca ON tc.id = ca.cluster_id
+            WHERE tc.niche = ?
+            GROUP BY tc.id
+            ORDER BY (covered_count * 1.0 / tc.target_articles) ASC
+            LIMIT 1
+        """, (niche,))
+
+        cluster = cursor.fetchone()
+
+        if not cluster:
+            # Aucun cluster trouvé - en créer
+            plan_topic_clusters(niche)
+            return get_next_keyword_from_cluster(niche)
+
+        # Récupérer un keyword non couvert de ce cluster
+        cursor.execute("""
+            SELECT ca.id, ca.keyword
+            FROM cluster_articles ca
+            WHERE ca.cluster_id = ? AND ca.status = 'planned'
+            ORDER BY RANDOM()
+            LIMIT 1
+        """, (cluster["id"],))
+
+        keyword_row = cursor.fetchone()
+
+        if keyword_row:
+            conn.close()
+            return {
+                "cluster_id": cluster["id"],
+                "cluster_slug": cluster["cluster_slug"],
+                "cluster_name": cluster["cluster_name"],
+                "cluster_article_id": keyword_row["id"],
+                "keyword": keyword_row["keyword"]
+            }
+
+        conn.close()
+        return {}
+
+    except Exception as e:
+        print(f"[SEO] Erreur sélection keyword cluster: {e}")
+        return {}
+
+
+def link_article_to_cluster(article_id: int, keyword: str, niche: str = "ai-tools") -> bool:
+    """Lie un article publié à son cluster et met à jour le statut."""
+    if not SQLITE_AVAILABLE:
+        return False
+
+    try:
+        db_path = Path(__file__).parent.parent.parent / "data" / "db" / "agent.db"
+        conn = sqlite3.connect(str(db_path))
+        cursor = conn.cursor()
+
+        # Trouver l'entrée cluster_articles correspondante
+        cursor.execute("""
+            UPDATE cluster_articles
+            SET article_id = ?, status = 'covered'
+            WHERE keyword = ? AND cluster_id IN (
+                SELECT id FROM topic_clusters WHERE niche = ?
+            )
+        """, (article_id, keyword, niche))
+
+        conn.commit()
+        updated = cursor.rowcount > 0
+        conn.close()
+
+        if updated:
+            print(f"[SEO] ✅ Article {article_id} lié au cluster (keyword: {keyword})")
+        return updated
+
+    except Exception as e:
+        print(f"[SEO] Erreur lien article-cluster: {e}")
+        return False
+
+
 def save_keywords_to_db(keywords_data: dict) -> dict:
     """Save discovered keywords to the database."""
     if not DB_AVAILABLE or not insert_keyword:
